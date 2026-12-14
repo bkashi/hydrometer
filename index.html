@@ -16,6 +16,9 @@
     --card: #171b22;
     --text: #f2f4f7;
     --muted: #8a93a3;
+    --ahead: #3ecf8e;
+    --behind: #f0a33a;
+    --far-behind: #e5534b;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
@@ -34,8 +37,108 @@
     flex-direction: column;
   }
   header {
+    position: relative;
     text-align: center;
     padding: 10px 16px 6px;
+  }
+  .gear-btn {
+    position: absolute;
+    top: 4px;
+    right: 8px;
+    width: 40px;
+    height: 40px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    border-radius: 50%;
+    padding: 8px;
+  }
+  .gear-btn:active { background: #232934; }
+  .gear-btn svg { width: 24px; height: 24px; display: block; }
+
+  /* settings sheet */
+  .sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.55);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+    z-index: 10;
+  }
+  .sheet-backdrop.open { opacity: 1; pointer-events: auto; }
+  .sheet {
+    width: 100%;
+    max-width: 480px;
+    background: var(--card);
+    border-radius: 18px 18px 0 0;
+    padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+    transform: translateY(30px);
+    transition: transform 0.2s ease;
+  }
+  .sheet-backdrop.open .sheet { transform: translateY(0); }
+  .sheet h2 {
+    margin: 0 0 12px;
+    font-size: 17px;
+    text-align: center;
+  }
+  .set-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid #232934;
+    font-size: 15px;
+  }
+  .set-row label { flex: 1; }
+  .set-row input {
+    background: #232934;
+    border: 1px solid #2f3643;
+    color: var(--text);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 16px;   /* 16 px keeps iOS from zooming in on focus */
+    font-family: inherit;
+    width: 120px;
+    text-align: right;
+    color-scheme: dark;
+  }
+  .set-row .unit { color: var(--muted); font-size: 13px; width: 18px; }
+  .set-hint {
+    color: var(--muted);
+    font-size: 12px;
+    margin: 10px 0 0;
+    min-height: 16px;
+  }
+  .set-hint.err { color: var(--far-behind); }
+  .sheet-btns {
+    display: flex;
+    gap: 8px;
+    margin-top: 14px;
+  }
+  .sheet-btns button {
+    flex: 1;
+    border-radius: 10px;
+    padding: 12px;
+    font-size: 15px;
+    font-weight: 600;
+    border: 1px solid #2a2f3a;
+    background: transparent;
+    color: var(--muted);
+  }
+  .sheet-btns button.primary { background: var(--water); border-color: var(--water); color: #fff; }
+  .sheet-btns button:active { opacity: 0.7; }
+  .link-btn {
+    display: block;
+    margin: 10px auto 0;
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 13px;
+    text-decoration: underline;
   }
   header h1 {
     font-size: 14px;
@@ -76,6 +179,65 @@
     margin-right: 4px;
     vertical-align: middle;
   }
+  /* pace bars: share of the drinking day gone (top) vs. share of the target drunk (bottom) */
+  .pace {
+    margin: 10px 4px 0;
+  }
+  .pace-row {
+    display: grid;
+    grid-template-columns: 44px 1fr 40px;
+    align-items: center;
+    gap: 8px;
+    margin-top: 6px;
+  }
+  .pace-label { font-size: 11px; color: var(--muted); }
+  .pace-val { font-size: 11px; color: var(--text); text-align: right; font-variant-numeric: tabular-nums; }
+  .pace-track {
+    position: relative;
+    height: 12px;
+    border-radius: 6px;
+    background: #232934;
+    overflow: hidden;
+  }
+  .pace-fill {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    border-radius: 6px;
+    transition: width 0.3s ease, background-color 0.3s ease;
+  }
+  .pace-fill.time { background: #8b95a7; }
+  .pace-fill.ahead  { background: var(--ahead); }
+  .pace-fill.behind { background: var(--behind); }
+  .pace-fill.far    { background: var(--far-behind); }
+  .pace-fill.done   { background: var(--water); }
+  .pace-tick {          /* where the intake should be by now, on the intake bar */
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    margin-left: -1px;
+    background: var(--text);
+    opacity: 0.7;
+    transition: left 0.3s ease;
+  }
+  .pace-scale {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--muted);
+    margin: 4px 48px 0 52px;
+  }
+  .pace-status {
+    font-size: 14px;
+    font-weight: 700;
+    margin-top: 2px;
+  }
+  .pace-status.ahead { color: var(--ahead); }
+  .pace-status.behind { color: var(--behind); }
+  .pace-status.far { color: var(--far-behind); }
+  .pace-status.done { color: var(--water); }
   main {
     flex: 1;
     padding: 4px 12px 12px;
@@ -222,6 +384,12 @@
 <body>
 
 <header>
+  <button class="gear-btn" id="settings-btn" aria-label="Settings">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="3"/>
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+    </svg>
+  </button>
   <h1 id="date-label">Today</h1>
   <div class="total-value" id="total-value">0</div>
   <div class="total-unit">cc</div>
@@ -229,6 +397,23 @@
     <span><span class="dot" style="background:var(--water)"></span><span id="water-total">0</span> cc</span>
     <span><span class="dot" style="background:var(--coffee)"></span><span id="coffee-total">0</span> cc</span>
     <span><span class="dot" style="background:var(--decaf)"></span><span id="decaf-total">0</span> cc</span>
+  </div>
+  <div class="pace" id="pace">
+    <div class="pace-status" id="pace-status"></div>
+    <div class="pace-row">
+      <span class="pace-label">Time</span>
+      <div class="pace-track"><div class="pace-fill time" id="pace-time"></div></div>
+      <span class="pace-val" id="pace-time-pct">0%</span>
+    </div>
+    <div class="pace-row">
+      <span class="pace-label">Intake</span>
+      <div class="pace-track"><div class="pace-fill" id="pace-fill"></div><div class="pace-tick" id="pace-tick"></div></div>
+      <span class="pace-val" id="pace-pct">0%</span>
+    </div>
+    <div class="pace-scale">
+      <span id="pace-target"></span>
+      <span id="pace-amount"></span>
+    </div>
   </div>
 </header>
 
@@ -297,8 +482,53 @@
 
 <div class="toast" id="toast"></div>
 
+<div class="sheet-backdrop" id="settings-sheet">
+  <div class="sheet" role="dialog" aria-label="Settings">
+    <h2>Daily target</h2>
+    <div class="set-row">
+      <label for="set-target">Drink per day</label>
+      <input id="set-target" type="number" inputmode="numeric" min="100" max="10000" step="50">
+      <span class="unit">cc</span>
+    </div>
+    <div class="set-row">
+      <label for="set-start">Day starts</label>
+      <input id="set-start" type="time" step="300">
+      <span class="unit"></span>
+    </div>
+    <div class="set-row">
+      <label for="set-end">Day ends</label>
+      <input id="set-end" type="time" step="300">
+      <span class="unit"></span>
+    </div>
+    <p class="set-hint" id="set-hint"></p>
+    <div class="sheet-btns">
+      <button id="set-cancel">Cancel</button>
+      <button id="set-save" class="primary">Save</button>
+    </div>
+    <button class="link-btn" id="set-defaults">Restore defaults (2500 cc, 7:00 – 23:00)</button>
+  </div>
+</div>
+
 <script>
   const STORAGE_KEY = 'hydration-tracker-data';
+
+  // Daily target and drinking day (Settings, ⚙): the pace bar expects intake to rise evenly from start to end.
+  const SETTINGS_KEY = 'hydration-tracker-settings';
+  const DEFAULT_SETTINGS = { target: 2500, start: '07:00', end: '23:00' };
+  const FAR_BEHIND_FRACTION = 0.16;   // behind pace by this share of the target (400 cc of 2.5 L) -> red
+
+  function loadSettings() {
+    let s = null;
+    try { s = JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null'); } catch (e) {}
+    s = Object.assign({}, DEFAULT_SETTINGS, s || {});
+    if (!(s.target > 0) || !/^\d\d:\d\d$/.test(s.start) || !/^\d\d:\d\d$/.test(s.end) || toHours(s.end) <= toHours(s.start))
+      s = Object.assign({}, DEFAULT_SETTINGS);
+    return s;
+  }
+  function toHours(hhmm) { const [h, m] = hhmm.split(':').map(Number); return h + m / 60; }
+  function clockLabel(hhmm) { const [h, m] = hhmm.split(':').map(Number); return h + ':' + String(m).padStart(2, '0'); }
+
+  let settings = loadSettings();
 
   function todayKey() {
     const d = new Date();
@@ -339,6 +569,14 @@
     historyList: document.getElementById('history-list'),
     historyCount: document.getElementById('history-count'),
     historyToggle: document.getElementById('history-toggle'),
+    paceStatus: document.getElementById('pace-status'),
+    paceTime: document.getElementById('pace-time'),
+    paceTimePct: document.getElementById('pace-time-pct'),
+    paceFill: document.getElementById('pace-fill'),
+    paceTick: document.getElementById('pace-tick'),
+    pacePct: document.getElementById('pace-pct'),
+    paceAmount: document.getElementById('pace-amount'),
+    paceTarget: document.getElementById('pace-target'),
   };
 
   const typeColor = { water: 'var(--water)', coffee: 'var(--coffee)', decaf: 'var(--decaf)' };
@@ -384,6 +622,61 @@
     });
   }
 
+  function expectedByNow(now) {   // cc a steady pace would have reached by now
+    const h = now.getHours() + now.getMinutes() / 60 + now.getSeconds() / 3600;
+    const start = toHours(settings.start), end = toHours(settings.end);
+    const f = Math.min(1, Math.max(0, (h - start) / (end - start)));
+    return settings.target * f;
+  }
+
+  function formatDuration(hours) {
+    const min = Math.round(hours * 60);
+    if (min < 60) return min + ' min';
+    const h = Math.floor(min / 60), m = min % 60;
+    return h + ' h' + (m ? ' ' + m + ' min' : '');
+  }
+
+  function renderPace(total) {
+    const DAILY_TARGET = settings.target, DAY_START = toHours(settings.start), DAY_END = toHours(settings.end);
+    const FAR_BEHIND = FAR_BEHIND_FRACTION * DAILY_TARGET;
+    const now = new Date();
+    const expected = expectedByNow(now);
+    const diff = total - expected;                                   // + ahead, − behind
+    const perHour = DAILY_TARGET / (DAY_END - DAY_START);
+    const pct = v => Math.min(100, Math.max(0, v / DAILY_TARGET * 100));
+    const fillPct = pct(total), markPct = pct(expected);
+
+    // top bar: share of the drinking day gone; bottom bar: share of the target drunk.
+    // On pace the two bars are the same length; the tick on the bottom bar marks where it should be.
+    els.paceTime.style.width = markPct + '%';
+    els.paceTimePct.textContent = Math.round(markPct) + '%';
+    els.paceFill.style.width = fillPct + '%';
+    els.paceTick.style.left = markPct + '%';
+    els.paceTick.style.display = markPct > 0 && markPct < 100 ? '' : 'none';
+
+    let cls, text;
+    const hNow = now.getHours() + now.getMinutes() / 60;
+    if (total >= DAILY_TARGET) {
+      cls = 'done'; text = 'Target reached' + (total > DAILY_TARGET ? ' (+' + Math.round(total - DAILY_TARGET) + ' cc)' : '') + ' ✓';
+    } else if (hNow < DAY_START && total === 0) {
+      cls = 'ahead'; text = 'The day starts at ' + clockLabel(settings.start);
+    } else if (Math.abs(diff) < 25) {
+      cls = 'ahead'; text = 'Right on pace';
+    } else if (diff > 0) {
+      cls = 'ahead'; text = '+' + Math.round(diff) + ' cc ahead (≈ ' + formatDuration(diff / perHour) + ')';
+    } else {
+      cls = -diff >= FAR_BEHIND ? 'far' : 'behind';
+      text = Math.round(-diff) + ' cc behind (≈ ' + formatDuration(-diff / perHour) + ')';
+    }
+    els.paceFill.className = 'pace-fill ' + cls;
+    els.paceStatus.className = 'pace-status ' + cls;
+    els.paceStatus.textContent = text;
+
+    els.pacePct.textContent = Math.round(total / DAILY_TARGET * 100) + '%';
+    els.paceTarget.textContent = clockLabel(settings.start) + ' → ' + clockLabel(settings.end);
+    els.paceAmount.textContent = Math.round(total) + ' of ' + DAILY_TARGET + ' cc';
+  }
+
   function formatDateLabel() {
     const now = new Date();
     const opts = { weekday: 'long', month: 'short', day: 'numeric' };
@@ -401,6 +694,7 @@
     els.coffeeAmount.textContent = data.coffee + ' cc';
     els.decafAmount.textContent = data.decaf + ' cc';
     formatDateLabel();
+    renderPace(total);
     renderHistory();
   }
 
@@ -448,6 +742,49 @@
     saveData(data);
     render();
     showToast('Reset');
+  });
+
+  // ---- settings sheet ----
+  const sheet = document.getElementById('settings-sheet');
+  const setTarget = document.getElementById('set-target');
+  const setStart = document.getElementById('set-start');
+  const setEnd = document.getElementById('set-end');
+  const setHint = document.getElementById('set-hint');
+
+  function fillSheet(s) {
+    setTarget.value = s.target; setStart.value = s.start; setEnd.value = s.end;
+    checkSheet();
+  }
+  function checkSheet() {   // -> settings object, or null (and a red hint) when something is off
+    const target = Math.round(Number(setTarget.value));
+    const start = setStart.value, end = setEnd.value;
+    let err = '';
+    if (!(target >= 100 && target <= 10000)) err = 'Enter a target between 100 and 10000 cc.';
+    else if (!start || !end) err = 'Enter both times.';
+    else if (toHours(end) <= toHours(start)) err = 'The day has to end after it starts.';
+    if (err) { setHint.textContent = err; setHint.className = 'set-hint err'; return null; }
+    const hours = toHours(end) - toHours(start);
+    setHint.textContent = 'About ' + Math.round(target / hours) + ' cc per hour over ' +
+      (Number.isInteger(hours) ? hours : hours.toFixed(1)) + ' hours.';
+    setHint.className = 'set-hint';
+    return { target, start, end };
+  }
+  function openSettings() { fillSheet(settings); sheet.classList.add('open'); }
+  function closeSettings() { sheet.classList.remove('open'); document.activeElement && document.activeElement.blur(); }
+
+  document.getElementById('settings-btn').addEventListener('click', openSettings);
+  document.getElementById('set-cancel').addEventListener('click', closeSettings);
+  sheet.addEventListener('click', e => { if (e.target === sheet) closeSettings(); });
+  [setTarget, setStart, setEnd].forEach(el => el.addEventListener('input', checkSheet));
+  document.getElementById('set-defaults').addEventListener('click', () => fillSheet(DEFAULT_SETTINGS));
+  document.getElementById('set-save').addEventListener('click', () => {
+    const s = checkSheet();
+    if (!s) return;
+    settings = s;
+    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) {}
+    closeSettings();
+    render();
+    showToast('Target ' + settings.target + ' cc, ' + clockLabel(settings.start) + ' – ' + clockLabel(settings.end));
   });
 
   render();
