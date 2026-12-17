@@ -12,6 +12,7 @@
     --water: #2f8fd6;
     --coffee: #7a4a2b;
     --decaf: #b98a5e;
+    --tea: #4f9d5d;
     --bg: #0e1116;
     --card: #171b22;
     --text: #f2f4f7;
@@ -269,27 +270,74 @@
     color: var(--muted);
     font-size: 12px;
   }
-  .btn-row {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 6px;
+  /* each drink: a swipe selector (100-500 cc in 50 cc steps; the value in the middle is chosen) and an Add button */
+  .dose-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
   }
+  .picker-wrap {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    height: 42px;
+  }
+  .picker-wrap::before {            /* the selection window in the middle */
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 0;
+    bottom: 0;
+    width: 58px;
+    margin-left: -29px;
+    border-radius: 10px;
+    border: 2px solid var(--c);
+    background: #232934;
+    pointer-events: none;
+  }
+  .picker {
+    position: relative;
+    display: flex;
+    height: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    padding: 0 calc(50% - 29px);
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 22%, #000 78%, transparent);
+            mask-image: linear-gradient(to right, transparent, #000 22%, #000 78%, transparent);
+  }
+  .picker::-webkit-scrollbar { display: none; }
+  .picker span {
+    flex: 0 0 58px;
+    scroll-snap-align: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    transition: color 0.15s ease, font-size 0.15s ease;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .picker span.sel { color: var(--text); font-size: 17px; font-weight: 700; }
   button.dose {
+    flex: 0 0 92px;
     border: none;
     border-radius: 10px;
     padding: 10px 0;
     font-size: 14px;
     font-weight: 600;
     color: #fff;
+    font-variant-numeric: tabular-nums;
     transition: transform 0.08s ease, opacity 0.15s ease;
   }
   button.dose:active {
     transform: scale(0.94);
     opacity: 0.8;
   }
-  .water-btn { background: var(--water); }
-  .coffee-btn { background: var(--coffee); }
-  .decaf-btn { background: var(--decaf); }
 
   footer {
     padding: 6px 12px calc(12px + env(safe-area-inset-bottom));
@@ -397,6 +445,7 @@
     <span><span class="dot" style="background:var(--water)"></span><span id="water-total">0</span> cc</span>
     <span><span class="dot" style="background:var(--coffee)"></span><span id="coffee-total">0</span> cc</span>
     <span><span class="dot" style="background:var(--decaf)"></span><span id="decaf-total">0</span> cc</span>
+    <span><span class="dot" style="background:var(--tea)"></span><span id="tea-total">0</span> cc</span>
   </div>
   <div class="pace" id="pace">
     <div class="pace-status" id="pace-status"></div>
@@ -418,53 +467,7 @@
 </header>
 
 <main>
-  <div class="card">
-    <div class="card-title">
-      <span class="swatch" style="background:var(--water)"></span>
-      Water
-      <span class="amount" id="water-amount">0 cc</span>
-    </div>
-    <div class="btn-row">
-      <button class="dose water-btn" data-type="water" data-amt="200">200</button>
-      <button class="dose water-btn" data-type="water" data-amt="250">250</button>
-      <button class="dose water-btn" data-type="water" data-amt="300">300</button>
-      <button class="dose water-btn" data-type="water" data-amt="400">400</button>
-      <button class="dose water-btn" data-type="water" data-amt="450">450</button>
-      <button class="dose water-btn" data-type="water" data-amt="500">500</button>
-    </div>
-  </div>
-
-  <div class="card">
-    <div class="card-title">
-      <span class="swatch" style="background:var(--coffee)"></span>
-      Coffee (60%)
-      <span class="amount" id="coffee-amount">0 cc</span>
-    </div>
-    <div class="btn-row">
-      <button class="dose coffee-btn" data-type="coffee" data-amt="200">200</button>
-      <button class="dose coffee-btn" data-type="coffee" data-amt="250">250</button>
-      <button class="dose coffee-btn" data-type="coffee" data-amt="300">300</button>
-      <button class="dose coffee-btn" data-type="coffee" data-amt="400">400</button>
-      <button class="dose coffee-btn" data-type="coffee" data-amt="450">450</button>
-      <button class="dose coffee-btn" data-type="coffee" data-amt="500">500</button>
-    </div>
-  </div>
-
-  <div class="card">
-    <div class="card-title">
-      <span class="swatch" style="background:var(--decaf)"></span>
-      Decaf Coffee (90%)
-      <span class="amount" id="decaf-amount">0 cc</span>
-    </div>
-    <div class="btn-row">
-      <button class="dose decaf-btn" data-type="decaf" data-amt="200">200</button>
-      <button class="dose decaf-btn" data-type="decaf" data-amt="250">250</button>
-      <button class="dose decaf-btn" data-type="decaf" data-amt="300">300</button>
-      <button class="dose decaf-btn" data-type="decaf" data-amt="400">400</button>
-      <button class="dose decaf-btn" data-type="decaf" data-amt="450">450</button>
-      <button class="dose decaf-btn" data-type="decaf" data-amt="500">500</button>
-    </div>
-  </div>
+  <div id="drinks"></div>
 
   <div class="card" id="history-card">
     <div class="card-title" id="history-toggle">
@@ -544,15 +547,93 @@
     }
     const key = todayKey();
     if (!raw || raw.date !== key) {
-      raw = { date: key, water: 0, coffee: 0, decaf: 0, log: [] };
+      raw = { date: key, water: 0, coffee: 0, decaf: 0, tea: 0, log: [] };
       saveData(raw);
     }
+    DRINKS.forEach(d => { if (typeof raw[d.type] !== 'number') raw[d.type] = 0; });   // older saves have no tea
     return raw;
   }
 
   function saveData(data) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
   }
+
+  // Drinks: how much of each counts as water (coffee 60 %, decaf 90 %, tea 90 %).
+  const DRINKS = [
+    { type: 'water',  label: 'Water',        factor: 1.00 },
+    { type: 'coffee', label: 'Coffee',       factor: 0.60 },
+    { type: 'decaf',  label: 'Decaf Coffee', factor: 0.90 },
+    { type: 'tea',    label: 'Tea',          factor: 0.90 },
+  ];
+  const DOSE_MIN = 100, DOSE_MAX = 500, DOSE_STEP = 50, DOSE_DEFAULT = 250;
+  const DOSE_KEY = 'hydration-tracker-doses';   // last selector value per drink
+  let doses = {};
+  try { doses = JSON.parse(localStorage.getItem(DOSE_KEY) || '{}') || {}; } catch (e) {}
+
+  (function buildDrinkCards() {
+    const box = document.getElementById('drinks');
+    box.style.display = 'contents';
+    DRINKS.forEach(d => {
+      let v = Number(doses[d.type]);
+      if (!(v >= DOSE_MIN && v <= DOSE_MAX)) v = DOSE_DEFAULT;
+      v = Math.round(v / DOSE_STEP) * DOSE_STEP;
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML =
+        '<div class="card-title"><span class="swatch" style="background:var(--' + d.type + ')"></span>' +
+        d.label + (d.factor < 1 ? ' (' + Math.round(d.factor * 100) + '%)' : '') +
+        '<span class="amount" id="' + d.type + '-amount">0 cc</span></div>' +
+        '<div class="dose-row"><div class="picker-wrap" style="--c:var(--' + d.type + ')">' +
+        '<div class="picker" aria-label="' + d.label + ' amount in cc"></div></div>' +
+        '<button class="dose" style="background:var(--' + d.type + ')" data-type="' + d.type + '"></button></div>';
+      box.appendChild(card);
+      const picker = card.querySelector('.picker'), btn = card.querySelector('button.dose');
+      const values = [];
+      for (let x = DOSE_MIN; x <= DOSE_MAX; x += DOSE_STEP) values.push(x);
+      picker.innerHTML = values.map(x => '<span>' + x + '</span>').join('');
+      const items = [...picker.children];
+      const ITEM_W = 58;
+      let idx = values.indexOf(v);
+      const show = i => {
+        idx = i;
+        items.forEach((el, k) => el.classList.toggle('sel', k === i));
+        btn.dataset.amt = values[i];
+        btn.textContent = '+ ' + values[i] + ' cc';
+      };
+      const remember = () => {
+        doses[d.type] = values[idx];
+        try { localStorage.setItem(DOSE_KEY, JSON.stringify(doses)); } catch (e) {}
+      };
+      let saveTimer;
+      picker.addEventListener('scroll', () => {
+        const i = Math.min(values.length - 1, Math.max(0, Math.round(picker.scrollLeft / ITEM_W)));
+        if (i !== idx) { show(i); if (navigator.vibrate) navigator.vibrate(3); }
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(remember, 250);
+      }, { passive: true });
+      items.forEach((el, k) => el.addEventListener('click', () => !dragMoved && picker.scrollTo({ left: k * ITEM_W, behavior: 'smooth' })));
+      // mouse drag too (desktop browsers don't swipe-scroll with the mouse)
+      let dragX = null, dragLeft = 0, dragMoved = false;
+      picker.addEventListener('pointerdown', e => {
+        if (e.pointerType !== 'mouse') return;
+        dragX = e.clientX; dragLeft = picker.scrollLeft; dragMoved = false;
+        picker.style.scrollSnapType = 'none';
+      });
+      window.addEventListener('pointermove', e => {
+        if (dragX === null) return;
+        if (Math.abs(e.clientX - dragX) > 4) dragMoved = true;
+        picker.scrollLeft = dragLeft - (e.clientX - dragX);
+      });
+      window.addEventListener('pointerup', () => {
+        if (dragX === null) return;
+        dragX = null;
+        picker.style.scrollSnapType = '';
+        picker.scrollTo({ left: idx * ITEM_W, behavior: 'smooth' });
+      });
+      show(idx);
+      requestAnimationFrame(() => { picker.scrollLeft = idx * ITEM_W; });
+    });
+  })();
 
   let data = loadData();
 
@@ -561,9 +642,11 @@
     waterTotal: document.getElementById('water-total'),
     coffeeTotal: document.getElementById('coffee-total'),
     decafTotal: document.getElementById('decaf-total'),
+    teaTotal: document.getElementById('tea-total'),
     waterAmount: document.getElementById('water-amount'),
     coffeeAmount: document.getElementById('coffee-amount'),
     decafAmount: document.getElementById('decaf-amount'),
+    teaAmount: document.getElementById('tea-amount'),
     dateLabel: document.getElementById('date-label'),
     toast: document.getElementById('toast'),
     historyList: document.getElementById('history-list'),
@@ -579,7 +662,7 @@
     paceTarget: document.getElementById('pace-target'),
   };
 
-  const typeColor = { water: 'var(--water)', coffee: 'var(--coffee)', decaf: 'var(--decaf)' };
+  const typeColor = { water: 'var(--water)', coffee: 'var(--coffee)', decaf: 'var(--decaf)', tea: 'var(--tea)' };
 
   function formatTime(ts) {
     return new Date(ts).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
@@ -685,14 +768,16 @@
 
   function render() {
     data = loadData();
-    const total = data.water + data.coffee + data.decaf;
+    const total = data.water + data.coffee + data.decaf + data.tea;
     els.total.textContent = total;
     els.waterTotal.textContent = data.water;
     els.coffeeTotal.textContent = data.coffee;
     els.decafTotal.textContent = data.decaf;
+    els.teaTotal.textContent = data.tea;
     els.waterAmount.textContent = data.water + ' cc';
     els.coffeeAmount.textContent = data.coffee + ' cc';
     els.decafAmount.textContent = data.decaf + ' cc';
+    els.teaAmount.textContent = data.tea + ' cc';
     formatDateLabel();
     renderPace(total);
     renderHistory();
@@ -710,12 +795,7 @@
       const type = btn.dataset.type;
       const rawAmt = parseInt(btn.dataset.amt, 10);
       
-      let amt = rawAmt;
-      if (type === 'coffee') {
-        amt = Math.round(rawAmt * 0.60);
-      } else if (type === 'decaf') {
-        amt = Math.round(rawAmt * 0.90);
-      }
+      const amt = Math.round(rawAmt * DRINKS.find(d => d.type === type).factor);
 
       data[type] += amt;
       data.log.push({ type, amt, t: Date.now() });
@@ -738,7 +818,7 @@
 
   document.getElementById('reset-btn').addEventListener('click', () => {
     if (!confirm('Reset all totals for today?')) return;
-    data = { date: todayKey(), water: 0, coffee: 0, decaf: 0, log: [] };
+    data = { date: todayKey(), water: 0, coffee: 0, decaf: 0, tea: 0, log: [] };
     saveData(data);
     render();
     showToast('Reset');
