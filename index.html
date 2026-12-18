@@ -270,7 +270,7 @@
     color: var(--muted);
     font-size: 12px;
   }
-  /* each drink: a swipe selector (100-500 cc in 50 cc steps; the value in the middle is chosen) and an Add button */
+  /* each drink: a swipe selector (100-500 cc in 50 cc steps; the value in the middle is chosen); double-tap a number to add it */
   .dose-row {
     display: flex;
     align-items: center;
@@ -323,20 +323,17 @@
     -webkit-user-select: none;
   }
   .picker span.sel { color: var(--text); font-size: 17px; font-weight: 700; }
-  button.dose {
-    flex: 0 0 92px;
-    border: none;
-    border-radius: 10px;
-    padding: 10px 0;
-    font-size: 14px;
-    font-weight: 600;
-    color: #fff;
-    font-variant-numeric: tabular-nums;
-    transition: transform 0.08s ease, opacity 0.15s ease;
+  .picker { touch-action: pan-x; }   /* no double-tap zoom on the selector */
+  .picker-wrap.added::before { animation: dose-flash 0.5s ease; }
+  @keyframes dose-flash {
+    0%   { background: var(--c); transform: scale(1.12); }
+    100% { background: #232934; transform: scale(1); }
   }
-  button.dose:active {
-    transform: scale(0.94);
-    opacity: 0.8;
+  .picker-hint {
+    font-size: 11px;
+    color: var(--muted);
+    text-align: center;
+    margin: -2px 0 -2px;
   }
 
   footer {
@@ -467,6 +464,7 @@
 </header>
 
 <main>
+  <div class="picker-hint">Swipe to choose an amount · double-tap a number to add it</div>
   <div id="drinks"></div>
 
   <div class="card" id="history-card">
@@ -584,10 +582,9 @@
         d.label + (d.factor < 1 ? ' (' + Math.round(d.factor * 100) + '%)' : '') +
         '<span class="amount" id="' + d.type + '-amount">0 cc</span></div>' +
         '<div class="dose-row"><div class="picker-wrap" style="--c:var(--' + d.type + ')">' +
-        '<div class="picker" aria-label="' + d.label + ' amount in cc"></div></div>' +
-        '<button class="dose" style="background:var(--' + d.type + ')" data-type="' + d.type + '"></button></div>';
+        '<div class="picker" aria-label="' + d.label + ' amount in cc"></div></div></div>';
       box.appendChild(card);
-      const picker = card.querySelector('.picker'), btn = card.querySelector('button.dose');
+      const picker = card.querySelector('.picker'), wrap = card.querySelector('.picker-wrap');
       const values = [];
       for (let x = DOSE_MIN; x <= DOSE_MAX; x += DOSE_STEP) values.push(x);
       picker.innerHTML = values.map(x => '<span>' + x + '</span>').join('');
@@ -597,8 +594,6 @@
       const show = i => {
         idx = i;
         items.forEach((el, k) => el.classList.toggle('sel', k === i));
-        btn.dataset.amt = values[i];
-        btn.textContent = '+ ' + values[i] + ' cc';
       };
       const remember = () => {
         doses[d.type] = values[idx];
@@ -611,7 +606,22 @@
         clearTimeout(saveTimer);
         saveTimer = setTimeout(remember, 250);
       }, { passive: true });
-      items.forEach((el, k) => el.addEventListener('click', () => !dragMoved && picker.scrollTo({ left: k * ITEM_W, behavior: 'smooth' })));
+      // one tap on a number brings it to the middle; a second tap at the same spot within 400 ms adds that number
+      // (matched by position, since the strip is already sliding under the finger after the first tap)
+      let lastTap = { k: -1, t: 0, x: 0 };
+      items.forEach((el, k) => el.addEventListener('click', e => {
+        if (dragMoved) return;
+        const now = performance.now();
+        if (lastTap.k >= 0 && now - lastTap.t < 400 && Math.abs(e.clientX - lastTap.x) < 30) {
+          k = lastTap.k;
+          lastTap = { k: -1, t: 0, x: 0 };
+          addDrink(d.type, values[k]);
+          wrap.classList.remove('added'); void wrap.offsetWidth; wrap.classList.add('added');
+        } else {
+          lastTap = { k, t: now, x: e.clientX };
+        }
+        picker.scrollTo({ left: k * ITEM_W, behavior: 'smooth' });
+      }));
       // mouse drag too (desktop browsers don't swipe-scroll with the mouse)
       let dragX = null, dragLeft = 0, dragMoved = false;
       picker.addEventListener('pointerdown', e => {
@@ -628,7 +638,7 @@
         if (dragX === null) return;
         dragX = null;
         picker.style.scrollSnapType = '';
-        picker.scrollTo({ left: idx * ITEM_W, behavior: 'smooth' });
+        if (dragMoved) picker.scrollTo({ left: idx * ITEM_W, behavior: 'smooth' });   // a plain click scrolls itself
       });
       show(idx);
       requestAnimationFrame(() => { picker.scrollLeft = idx * ITEM_W; });
@@ -790,21 +800,15 @@
     showToast._t = setTimeout(() => els.toast.classList.remove('show'), 1200);
   }
 
-  document.querySelectorAll('button.dose').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const type = btn.dataset.type;
-      const rawAmt = parseInt(btn.dataset.amt, 10);
-      
-      const amt = Math.round(rawAmt * DRINKS.find(d => d.type === type).factor);
-
-      data[type] += amt;
-      data.log.push({ type, amt, t: Date.now() });
-      saveData(data);
-      render();
-      if (navigator.vibrate) navigator.vibrate(10);
-      showToast('+' + amt + ' cc ' + type);
-    });
-  });
+  function addDrink(type, rawAmt) {
+    const amt = Math.round(rawAmt * DRINKS.find(d => d.type === type).factor);
+    data[type] += amt;
+    data.log.push({ type, amt, t: Date.now() });
+    saveData(data);
+    render();
+    if (navigator.vibrate) navigator.vibrate(10);
+    showToast('+' + amt + ' cc ' + type);
+  }
 
   document.getElementById('undo-btn').addEventListener('click', () => {
     const last = data.log.pop();
